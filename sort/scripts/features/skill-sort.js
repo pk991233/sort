@@ -1,136 +1,125 @@
 const rows = [
-  ["ath"],                            // 力量
-  ["acr", "slt", "ste"],              // 敏捷
-  ["arc", "his", "inv", "nat", "rel"],// 智力
-  ["ani", "ins", "med", "prc", "sur"],// 感知
-  ["dec", "itm", "prf", "per"]        // 魅力
+  ["ath"],
+  ["acr", "slt", "ste"],
+  ["arc", "his", "inv", "nat", "rel"],
+  ["ani", "ins", "med", "prc", "sur"],
+  ["dec", "itm", "prf", "per"]
 ];
 
-const desiredOrder = rows.flat();
+const orderMap = new Map(rows.flat().map((key, index) => [key, index]));
+const containerSelector = '[data-nest-id="attributes_skills"] .tah-actions[data-part="actions"]';
+const actionSelector = ':scope > .tah-action[data-part="action"]';
+const observerOptions = {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ["data-action-id", "data-nest-id"]
+};
 
-const orderMap = Object.fromEntries(
-  desiredOrder.map((key, index) => [key, index])
-);
-
-let timer = null;
 let observer = null;
-let isSorting = false;
+let timer = null;
+const pending = new Set();
 
 export function registerSkillSort() {
-  console.log("sort | registerSkillSort");
-
-  startObserver();
+  if (observer || !document.body) return;
+  observer = new MutationObserver(records => {
+    collectChanges(records);
+    scheduleSort();
+  });
+  observer.observe(document.body, observerOptions);
+  document.querySelectorAll(containerSelector).forEach(container => pending.add(container));
   scheduleSort();
 }
 
-function startObserver() {
-  if (observer) return;
+export function unregisterSkillSort() {
+  observer?.disconnect();
+  observer = null;
+  clearTimeout(timer);
+  timer = null;
+  pending.clear();
+}
 
-  observer = new MutationObserver(() => {
-    if (isSorting) return;
-    scheduleSort();
-  });
+function collectChanges(records) {
+  for (const record of records) {
+    const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+    const container = target?.closest(containerSelector);
+    if (container) pending.add(container);
 
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true
-  });
+    // Discover newly created HUDs without searching the entire page again.
+    for (const node of record.addedNodes ?? []) collectContainers(node);
+    if (record.type === "attributes" && record.attributeName === "data-nest-id") {
+      collectContainers(target);
+    }
+  }
+}
 
-  console.log("sort | skill sort observer started");
+function collectContainers(node) {
+  if (node?.nodeType !== 1) return;
+  if (node.matches(containerSelector)) pending.add(node);
+  node.querySelectorAll(containerSelector).forEach(container => pending.add(container));
 }
 
 function scheduleSort() {
-  clearTimeout(timer);
-  timer = setTimeout(sortTokenActionHudSkills, 150);
+  // A bounded delay batches HUD updates; unrelated or continuous changes cannot reset it.
+  if (timer !== null || pending.size === 0) return;
+  timer = setTimeout(flushSorts, 150);
 }
 
-function sortTokenActionHudSkills() {
-  const container = document.querySelector(
-    '[data-nest-id="attributes_skills"] .tah-actions[data-part="actions"]'
-  );
-
-  if (!container) return;
-
-  const actions = Array.from(
-    container.querySelectorAll(':scope > .tah-action[data-part="action"]')
-  );
-
-  const sortable = actions
-    .map(action => {
-      const button = action.querySelector("button.tah-action-button[data-action-id]");
-      const key = button?.dataset.actionId;
-
-      return {
-        action,
-        key,
-        order: orderMap[key]
-      };
-    })
-    .filter(item => item.order !== undefined);
-
-  if (sortable.length !== 18) return;
-
-  const current = sortable.map(item => item.key).join(",");
-  const expected = desiredOrder.join(",");
-
-  if (current === expected && container.dataset.sortGrouped === "true") return;
-
-  isSorting = true;
-
-  sortable
-  .sort((a, b) => a.order - b.order)
-  .forEach(item => {
-    container.appendChild(item.action);
-  });
-
-const positions = {
-  ath: [1, 1],
-
-  acr: [2, 1],
-  slt: [2, 2],
-  ste: [2, 3],
-
-  arc: [3, 1],
-  his: [3, 2],
-  inv: [3, 3],
-  nat: [3, 4],
-  rel: [3, 5],
-
-  ani: [4, 1],
-  ins: [4, 2],
-  med: [4, 3],
-  prc: [4, 4],
-  sur: [4, 5],
-
-  dec: [5, 1],
-  itm: [5, 2],
-  prf: [5, 3],
-  per: [5, 4]
-};
-
-for (const item of sortable) {
-  const pos = positions[item.key];
-  if (!pos) continue;
-
-  item.action.style.gridRow = pos[0];
-  item.action.style.gridColumn = pos[1];
+function flushSorts() {
+  timer = null;
+  if (!observer) return;
+  collectChanges(observer.takeRecords());
+  observer.disconnect();
+  const containers = [...pending];
+  pending.clear();
+  try {
+    for (const container of containers) {
+      if (container.isConnected && container.matches(containerSelector)) sortSkills(container);
+    }
+  } finally {
+    // Ignore our own DOM moves, and always restore observation even if sorting fails.
+    observer.observe(document.body, observerOptions);
+  }
 }
 
-  // 每一組最後一個加換行標記
-  for (const row of rows) {
-    const lastKey = row[row.length - 1];
-    const lastAction = container.querySelector(
-      `.tah-action button[data-action-id="${lastKey}"]`
-    )?.closest(".tah-action");
+function sortSkills(container) {
+  const actions = [...container.querySelectorAll(actionSelector)];
+  const items = actions.map(action => ({
+    action,
+    key: action.querySelector("button.tah-action-button[data-action-id]")?.dataset.actionId
+  }));
+  const sorted = [...items].sort((a, b) =>
+    (orderMap.get(a.key) ?? Infinity) - (orderMap.get(b.key) ?? Infinity)
+  );
 
-    lastAction?.classList.add("sort-row-break");
+  if (actions.length === 0) {
+    delete container.dataset.sortGrouped;
+    return;
   }
 
+  if (sorted.some((item, index) => item.action !== actions[index])) {
+    for (const { action } of sorted) container.appendChild(action);
+  }
+
+  // Derive positions from the same groups as the order. Missing skills leave no gaps.
+  let gridRow = 1;
+  for (const group of rows) {
+    const members = sorted.filter(item => group.includes(item.key));
+    members.forEach((item, index) => {
+      setPosition(item.action, gridRow + Math.floor(index / 5), index % 5 + 1);
+    });
+    gridRow += Math.ceil(members.length / 5);
+  }
+
+  // Unknown/custom skills stay visible, in their original relative order, after standard skills.
+  for (const item of sorted.filter(item => !orderMap.has(item.key))) {
+    setPosition(item.action, gridRow++, "1 / -1");
+  }
   container.dataset.sortGrouped = "true";
+}
 
-  setTimeout(() => {
-    isSorting = false;
-  }, 0);
-
-  console.log("sort | TAH 技能已分組重排");
+function setPosition(action, row, column) {
+  // Check each current node, including fresh children in a previously processed container.
+  if (action.style.gridRow !== String(row)) action.style.gridRow = String(row);
+  if (action.style.gridColumn !== String(column)) action.style.gridColumn = String(column);
 }
