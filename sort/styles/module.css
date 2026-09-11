@@ -60,7 +60,35 @@
 /* Token Action HUD 技能排序 */
 /* ========================= */
 
-[data-nest-id="attributes_skills"] .tah-actions {
+/* Keep both ability rows on the same three column tracks. */
+[data-nest-id="attributes_abilities"] .tah-actions[data-part="actions"] {
+    display: grid !important;
+    grid-template-columns: repeat(3, max-content) !important;
+    width: max-content !important;
+    max-width: 100%;
+    gap: 2px 4px;
+    justify-content: start;
+    justify-items: stretch;
+    align-items: start;
+    overflow-x: auto;
+}
+
+[data-nest-id="attributes_abilities"] .tah-actions[data-part="actions"] > .tah-action[data-part="action"] {
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+}
+
+[data-nest-id="attributes_abilities"] .tah-actions[data-part="actions"] > .tah-action[data-part="action"] > button.tah-action-button {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+}
+
+[data-nest-id="attributes_skills"] .tah-actions[data-part="actions"][data-sort-grouped="true"] {
     display: grid !important;
 
     grid-template-columns:
@@ -70,15 +98,29 @@
         max-content
         max-content;
 
+    max-width: 100%;
+    overflow-x: auto;
     gap: 2px 4px;
 
     justify-content: start;
+    justify-items: stretch;
     align-items: start;
 }
 
-[data-nest-id="attributes_skills"] .tah-action {
+[data-nest-id="attributes_skills"] .tah-actions[data-sort-grouped="true"] > .tah-action[data-part="action"] {
     width: auto !important;
     min-width: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+}
+
+/* Fill each grid cell so the visible buttons share the same column edges. */
+[data-nest-id="attributes_skills"] .tah-actions[data-sort-grouped="true"] > .tah-action[data-part="action"] > button.tah-action-button {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    box-sizing: border-box;
 }
 
 
@@ -87,28 +129,28 @@
  **********************************/
 
 /* 技能清單本體 */
-.dnd5e2 [data-key="ath"] { order: 1 !important; }
+.dnd5e2 ul > li[data-key="ath"] { order: 1 !important; }
 
-.dnd5e2 [data-key="acr"] { order: 2 !important; }
-.dnd5e2 [data-key="slt"] { order: 3 !important; }
-.dnd5e2 [data-key="ste"] { order: 4 !important; }
+.dnd5e2 ul > li[data-key="acr"] { order: 2 !important; }
+.dnd5e2 ul > li[data-key="slt"] { order: 3 !important; }
+.dnd5e2 ul > li[data-key="ste"] { order: 4 !important; }
 
-.dnd5e2 [data-key="arc"] { order: 5 !important; }
-.dnd5e2 [data-key="his"] { order: 6 !important; }
-.dnd5e2 [data-key="inv"] { order: 7 !important; }
-.dnd5e2 [data-key="nat"] { order: 8 !important; }
-.dnd5e2 [data-key="rel"] { order: 9 !important; }
+.dnd5e2 ul > li[data-key="arc"] { order: 5 !important; }
+.dnd5e2 ul > li[data-key="his"] { order: 6 !important; }
+.dnd5e2 ul > li[data-key="inv"] { order: 7 !important; }
+.dnd5e2 ul > li[data-key="nat"] { order: 8 !important; }
+.dnd5e2 ul > li[data-key="rel"] { order: 9 !important; }
 
-.dnd5e2 [data-key="ani"] { order: 10 !important; }
-.dnd5e2 [data-key="ins"] { order: 11 !important; }
-.dnd5e2 [data-key="med"] { order: 12 !important; }
-.dnd5e2 [data-key="prc"] { order: 13 !important; }
-.dnd5e2 [data-key="sur"] { order: 14 !important; }
+.dnd5e2 ul > li[data-key="ani"] { order: 10 !important; }
+.dnd5e2 ul > li[data-key="ins"] { order: 11 !important; }
+.dnd5e2 ul > li[data-key="med"] { order: 12 !important; }
+.dnd5e2 ul > li[data-key="prc"] { order: 13 !important; }
+.dnd5e2 ul > li[data-key="sur"] { order: 14 !important; }
 
-.dnd5e2 [data-key="dec"] { order: 15 !important; }
-.dnd5e2 [data-key="itm"] { order: 16 !important; }
-.dnd5e2 [data-key="prf"] { order: 17 !important; }
-.dnd5e2 [data-key="per"] { order: 18 !important; }
+.dnd5e2 ul > li[data-key="dec"] { order: 15 !important; }
+.dnd5e2 ul > li[data-key="itm"] { order: 16 !important; }
+.dnd5e2 ul > li[data-key="prf"] { order: 17 !important; }
+.dnd5e2 ul > li[data-key="per"] { order: 18 !important; }
 
 .dnd5e2 ul:has(> li[data-key="ath"]) {
   display: flex !important;
